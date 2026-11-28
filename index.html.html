@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAAZ 2K26 Tournament Score Manager</title>
+<style>
+:root{--navy:#17365d;--blue:#245b91;--bg:#f3f6fb;--line:#dbe3ef;--green:#e5f4e8;--yellow:#fff3cd;--ink:#172334}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.45 Arial,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:white;padding:22px 16px}header h1{margin:0 0 5px;font-size:22px}header p{margin:0;color:#dce9f7}
+main{max-width:1050px;margin:18px auto;padding:0 12px 40px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #19385b0b}
+h2{font-size:19px;margin:0 0 12px;color:var(--navy)}h3{font-size:16px;margin:0 0 8px}
+.note{background:#eef5fc;border-left:4px solid var(--blue);padding:10px 12px;border-radius:6px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button,.tab{border:0;border-radius:9px;padding:11px 14px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+button.secondary,.tab{background:#e8eef6;color:var(--navy)}.tab.active{background:var(--navy);color:white}
+input,select{font:inherit;border:1px solid #cbd5e1;border-radius:7px;padding:9px;width:100%;min-width:0}
+label{font-size:13px;color:#526174;display:block;margin-bottom:4px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.teamrow{display:grid;grid-template-columns:1.25fr 1.2fr .75fr .75fr;gap:9px;align-items:end;padding:10px 0;border-bottom:1px solid #edf0f5}
+.teamname{font-weight:700}.house{font-size:12px;color:#66758a}
+.small{font-size:13px;color:#657386}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button.green{background:#237443}button.red{background:#a33434}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 8px;text-align:left;border-bottom:1px solid #e8edf3}th{background:#edf3f9;color:var(--navy)}
+.rank{font-weight:700}.winner{background:var(--green);font-weight:700}
+.hidden{display:none}.badge{display:inline-block;padding:3px 8px;border-radius:20px;background:#eaf1f8;color:var(--navy);font-size:12px;font-weight:700}
+@media(max-width:680px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.teamrow{grid-template-columns:1fr 1fr}.teamrow .teamname{grid-column:1/-1}header h1{font-size:19px}table{font-size:12px}th,td{padding:8px 5px}}
+</style>
+</head>
+<body>
+<header><h1>SAAZ 2K26 — Tournament Score Manager</h1><p>Simple result entry • Automatic points • House leaderboard</p></header>
+<main>
+<div class="card note"><b>Use karna bahut simple hai:</b> Match select karo → har team ki position aur total kills bharo → “Save Match” dabao. Points aur House winner automatically calculate honge. Is file ko isi browser mein use karna; data isi device/browser mein save rahega.</div>
+<div class="tabs">
+<button class="tab active" data-tab="entry">1. Match Results Enter</button>
+<button class="tab" data-tab="board">2. House Leaderboard</button>
+<button class="tab" data-tab="rules">3. Rules & Scoring</button>
+<button class="tab" data-tab="teams">4. Team Names</button>
+</div>
+
+<section id="entry" class="card">
+<h2>Enter match result</h2>
+<div class="grid">
+<div><label for="match">Select match</label><select id="match"><option value="1">Match 1</option><option value="2">Match 2</option><option value="3">Match 3</option></select></div>
+<div><label>Map</label><input value="Bermuda" disabled></div>
+<div><label>Mode</label><input value="Battle Royale Squad" disabled></div>
+<div><label>Teams in match</label><input value="12 teams" disabled></div>
+</div>
+<p class="small">Har team ke liye finishing position (1–12) aur us team ke 4 players ke combined kills enter karo. Ek position select hote hi woh baaki teams ke liye unavailable ho jayegi.</p>
+<div id="rows"></div>
+<div class="actions"><button class="green" id="save">Save Match Results</button><button class="secondary" id="clearMatch">Clear This Match</button></div>
+<p id="status" class="small" aria-live="polite"></p>
+</section>
+
+<section id="board" class="card hidden">
+<h2>House leaderboard</h2>
+<p class="small">Scores update after saving match results.</p>
+<div id="leaderboard"></div>
+<div class="actions"><button id="csv" class="secondary">Download results CSV</button><button id="print" class="secondary">Print leaderboard</button></div>
+</section>
+
+<section id="rules" class="card hidden">
+<h2>Tournament rules & scoring</h2>
+<h3>Format</h3>
+<ul>
+<li>Free Fire MAX — Battle Royale Squad.</li><li>Map: Bermuda. Total 3 matches; all 12 teams play each match.</li>
+<li>4 Houses: Lion, Viper, Wolf, Panther. Each House has 3 teams (12 teams / 48 players total).</li>
+<li>Character Skills ON; Gun Skins / Gun Attributes OFF; Loadout ON; Limited Ammo; all throwables allowed.</li>
+<li>Room setting: eSports Rule Room.</li>
+</ul>
+<h3>Placement points</h3>
+<table><thead><tr><th>Position</th><th>Points</th><th>Position</th><th>Points</th></tr></thead><tbody>
+<tr><td>1st</td><td>12</td><td>6th</td><td>4</td></tr><tr><td>2nd</td><td>10</td><td>7th</td><td>3</td></tr><tr><td>3rd</td><td>7</td><td>8th</td><td>2</td></tr><tr><td>4th</td><td>6</td><td>9th</td><td>1</td></tr><tr><td>5th</td><td>5</td><td>10th–12th</td><td>0</td></tr></tbody></table>
+<h3>How score is calculated</h3>
+<ul><li>Team match score = placement points + combined kills of all 4 players.</li><li>House match score = total of its 3 teams’ scores in that match.</li><li>House Grand Total = Match 1 + Match 2 + Match 3. Highest total wins.</li></ul>
+<h3>Important</h3>
+<ul><li>All 12 positions must be unique in each match. The same House can take 1st, 2nd and 3rd place with its different teams.</li><li>Enter combined kills for the whole team, not each player's kills separately.</li><li>Technical issue: player reports immediately to admin; admin reviews and coordinator decides. Restart is not automatic.</li><li>Suggested tie-break: higher combined kills across all 3 matches; if still tied, coordinator makes final decision.</li></ul>
+</section>
+
+<section id="teams" class="card hidden">
+<h2>Edit team names</h2><p class="small">Optional: change the default team names before entering scores. House assignment is fixed.</p>
+<div id="teamEditor"></div><div class="actions"><button id="saveTeams" class="green">Save team names</button></div><p id="teamStatus" class="small"></p>
+</section>
+</main>
+<script>
+const houses=["Lion","Viper","Wolf","Panther"];
+const teams=houses.flatMap(h=>[1,2,3].map(n=>({house:h,id:h+"-"+n,name:h+" Team "+n})));
+const key="saaz26_score_manager_v1";
+let data=JSON.parse(localStorage.getItem(key)||"{}");
+data.names=data.names||Object.fromEntries(teams.map(t=>[t.id,t.name]));
+data.matches=data.matches||{"1":{},"2":{},"3":{}};
+function persist(){localStorage.setItem(key,JSON.stringify(data))}
+function points(p){return ({1:12,2:10,3:7,4:6,5:5,6:4,7:3,8:2,9:1})[p]||0}
+function currentMatch(){return String(document.getElementById("match").value)}
+function renderRows(){
+ const m=currentMatch(), root=document.getElementById("rows");root.innerHTML="";
+ teams.forEach(t=>{
+  const saved=data.matches[m][t.id]||{};
+  const row=document.createElement("div");row.className="teamrow";
+  row.innerHTML=`<div class="teamname">${escapeHtml(data.names[t.id])}<div class="house">${t.house} House</div></div>
+  <div><label>Position (1–12)</label><select class="pos" data-id="${t.id}"><option value="">Select</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${Number(saved.pos)===i+1?"selected":""}>${i+1}${i===0?"st":i===1?"nd":i===2?"rd":"th"}</option>`).join("")}</select></div>
+  <div><label>Total kills</label><input class="kills" data-id="${t.id}" type="number" min="0" step="1" placeholder="0" value="${saved.kills??""}"></div>
+  <div><label>Team score</label><input disabled value="${saved.pos!==undefined&&saved.kills!==undefined?points(Number(saved.pos))+Number(saved.kills):"—"}"></div>`;
+  root.appendChild(row);
+ });
+ updatePositionOptions();
+}
+function updatePositionOptions(){
+ const selects=[...document.querySelectorAll(".pos")];
+ const counts={};
+ selects.forEach(s=>{if(s.value)counts[s.value]=(counts[s.value]||0)+1});
+ selects.forEach(s=>{
+  [...s.options].forEach(o=>{
+   if(!o.value)return;
+   const taken=counts[o.value]>0 && s.value!==o.value;
+   o.disabled=taken;
+   o.textContent=(taken?"Already used — ":"")+o.value+
+    (o.value==="1"?"st":o.value==="2"?"nd":o.value==="3"?"rd":"th");
+  });
+ });
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function saveMatch(){
+ const m=currentMatch(), records={}, used=[];
+ for(const t of teams){
+  const p=document.querySelector(`.pos[data-id="${t.id}"]`).value;
+  const k=document.querySelector(`.kills[data-id="${t.id}"]`).value;
+  if(!p||k===""){alert("Please enter position AND total kills for all 12 teams.");return}
+  if(used.includes(Number(p))){alert("Position "+p+" is entered more than once. Each match must have unique positions 1–12.");return}
+  used.push(Number(p));records[t.id]={pos:Number(p),kills:Number(k)};
+ }
+ if(used.length!==12){alert("Enter all 12 positions.");return}
+ data.matches[m]=records;persist();
+ document.getElementById("status").textContent="Match "+m+" saved successfully. House leaderboard updated.";
+ renderRows();renderBoard();
+}
+function renderBoard(){
+ const totals=houses.map(h=>{
+  let m=[0,0,0],kills=0;
+  teams.filter(t=>t.house===h).forEach(t=>{
+   [1,2,3].forEach((n,i)=>{const r=data.matches[String(n)][t.id];if(r){m[i]+=points(Number(r.pos))+Number(r.kills);kills+=Number(r.kills)}})
+  });
+  return {house:h,m,kills,total:m.reduce((a,b)=>a+b,0)}
+ }).sort((a,b)=>b.total-a.total);
+ let html='<table><thead><tr><th>Rank</th><th>House</th><th>Match 1</th><th>Match 2</th><th>Match 3</th><th>Grand Total</th><th>Total Kills</th></tr></thead><tbody>';
+ totals.forEach((x,i)=>html+=`<tr class="${i===0&&x.total>0?'winner':''}"><td>${i+1}</td><td><b>${x.house}</b></td><td>${x.m[0]}</td><td>${x.m[1]}</td><td>${x.m[2]}</td><td><b>${x.total}</b></td><td>${x.kills}</td></tr>`);
+ html+='</tbody></table>';
+ const complete=[1,2,3].every(m=>Object.keys(data.matches[String(m)]||{}).length===12);
+ html+=`<p class="note"><b>${complete?"Current Champion":"Current Leader"}: ${totals[0].total?totals[0].house:"—"}</b>${complete?" — all three matches saved.":" — save all 3 matches to finalise the champion."}</p>`;
+ document.getElementById("leaderboard").innerHTML=html;
+}
+function renderTeams(){
+ const root=document.getElementById("teamEditor");root.innerHTML="";
+ teams.forEach(t=>{const d=document.createElement("div");d.className="teamrow";d.innerHTML=`<div class="teamname">${t.house} House</div><div style="grid-column:span 3"><label>Team ${t.id.split("-")[1]} name</label><input class="team-name" data-id="${t.id}" value="${escapeHtml(data.names[t.id])}"></div>`;root.appendChild(d)})
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");["entry","board","rules","teams"].forEach(id=>document.getElementById(id).classList.toggle("hidden",id!==b.dataset.tab));if(b.dataset.tab==="board")renderBoard();if(b.dataset.tab==="teams")renderTeams()}));
+document.getElementById("match").addEventListener("change",renderRows);
+document.getElementById("rows").addEventListener("change",e=>{
+ if(e.target.classList.contains("pos")) updatePositionOptions();
+});
+document.getElementById("save").addEventListener("click",saveMatch);
+document.getElementById("clearMatch").addEventListener("click",()=>{const m=currentMatch();if(confirm("Clear saved results for Match "+m+"?")){data.matches[m]={};persist();renderRows();renderBoard();document.getElementById("status").textContent="Match "+m+" cleared."}});
+document.getElementById("saveTeams").addEventListener("click",()=>{document.querySelectorAll(".team-name").forEach(i=>data.names[i.dataset.id]=i.value.trim()||i.dataset.id);persist();renderTeams();renderRows();renderBoard();document.getElementById("teamStatus").textContent="Team names saved."});
+document.getElementById("csv").addEventListener("click",()=>{let lines=[["House","Team","Match","Position","Kills","Placement Points","Team Score"]];teams.forEach(t=>[1,2,3].forEach(m=>{let r=data.matches[String(m)][t.id];if(r)lines.push([t.house,data.names[t.id],m,r.pos,r.kills,points(r.pos),points(r.pos)+r.kills])}));let csv=lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="SAAZ_2K26_Results.csv";a.click();URL.revokeObjectURL(a.href)});
+document.getElementById("print").addEventListener("click",()=>window.print());
+renderRows();renderBoard();
+</script>
+</body>
+</html>
